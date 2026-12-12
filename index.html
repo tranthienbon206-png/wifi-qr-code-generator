@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Công cụ tạo mã QR Wi-Fi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+
+<body class="bg-slate-50 min-h-screen text-slate-800">
+
+    <header class="bg-white border-b">
+        <div class="max-w-5xl mx-auto px-5 py-5 flex justify-between items-center">
+            <h1 class="text-xl font-bold text-blue-600">WiFi QR Generator</h1>
+            <span class="text-sm text-slate-500">Công cụ miễn phí</span>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-5 py-12">
+        <div class="text-center mb-10">
+            <h2 class="text-3xl font-bold mb-3">Tạo mã QR Wi-Fi</h2>
+            <p class="text-slate-500">Kết nối Wi-Fi nhanh chóng chỉ bằng một lần quét mã QR.</p>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-8">
+            <section class="bg-white rounded-2xl shadow-sm p-7">
+                <h3 class="text-xl font-bold mb-6">Thông tin Wi-Fi</h3>
+
+                <div class="mb-5">
+                    <label class="block font-medium mb-2">Tên mạng Wi-Fi (SSID)</label>
+                    <input id="ssid" type="text" placeholder="Nhập tên Wi-Fi"
+                        class="w-full border rounded-xl px-4 py-3 outline-none focus:border-blue-500">
+                </div>
+
+                <div class="mb-5">
+                    <label class="block font-medium mb-2">Mật khẩu Wi-Fi</label>
+                    <input id="password" type="password" placeholder="Nhập mật khẩu"
+                        class="w-full border rounded-xl px-4 py-3 outline-none focus:border-blue-500">
+                </div>
+
+                <div class="mb-5">
+                    <label class="block font-medium mb-2">Loại bảo mật</label>
+                    <select id="security" class="w-full border rounded-xl px-4 py-3 outline-none focus:border-blue-500">
+                        <option value="WPA">WPA/WPA2/WPA3</option>
+                        <option value="WEP">WEP</option>
+                        <option value="nopass">Không mật khẩu</option>
+                    </select>
+                </div>
+
+                <div class="mb-6">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input id="hidden" type="checkbox" class="w-4 h-4">
+                        <span class="text-sm">Mạng Wi-Fi ẩn</span>
+                    </label>
+                </div>
+
+                <button onclick="generateQR()"
+                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition">
+                    Tạo mã QR
+                </button>
+            </section>
+
+            <section class="bg-white rounded-2xl shadow-sm p-7 flex flex-col items-center justify-center text-center">
+                <h3 class="text-xl font-bold mb-2">Mã QR của bạn</h3>
+                <p class="text-sm text-slate-500 mb-6">Quét mã để kết nối Wi-Fi</p>
+
+                <div id="qrcode"
+                    class="bg-white border rounded-xl p-4 min-w-56 min-h-56 flex items-center justify-center">
+                    <p class="text-slate-400 text-sm">Mã QR sẽ xuất hiện ở đây</p>
+                </div>
+
+                <p id="result" class="text-sm text-green-600 mt-4"></p>
+
+                <button id="downloadBtn" onclick="downloadQR()"
+                    class="hidden mt-5 bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-xl font-semibold">
+                    Tải mã QR PNG
+                </button>
+            </section>
+        </div>
+
+        <div class="mt-10 bg-blue-50 border border-blue-100 rounded-2xl p-6">
+            <h3 class="font-bold text-blue-800 mb-2">Hướng dẫn sử dụng</h3>
+            <ul class="text-sm text-slate-600 space-y-2">
+                <li>1. Nhập tên mạng Wi-Fi.</li>
+                <li>2. Nhập mật khẩu nếu có.</li>
+                <li>3. Chọn loại bảo mật phù hợp.</li>
+                <li>4. Nhấn nút Tạo mã QR.</li>
+                <li>5. Tải mã QR và chia sẻ cho mọi người.</li>
+            </ul>
+        </div>
+    </main>
+
+    <footer class="text-center py-6 text-sm text-slate-400">
+        © 2026 WiFi QR Generator. Công cụ tạo mã QR Wi-Fi miễn phí.
+    </footer>
+
+    <script>
+        let qrCode = null;
+
+        function escapeWifi(value) {
+            return value.replace(/([\\;,:"])/g, "\\$1");
+        }
+
+        function generateQR() {
+            const ssid = document.getElementById("ssid").value.trim();
+            const password = document.getElementById("password").value;
+            const security = document.getElementById("security").value;
+            const hidden = document.getElementById("hidden").checked;
+            const qrContainer = document.getElementById("qrcode");
+            const result = document.getElementById("result");
+            const downloadBtn = document.getElementById("downloadBtn");
+
+            if (!ssid) {
+                alert("Vui lòng nhập tên mạng Wi-Fi!");
+                return;
+            }
+
+            if (security !== "nopass" && !password) {
+                alert("Vui lòng nhập mật khẩu Wi-Fi!");
+                return;
+            }
+
+            const wifiData = `WIFI:T:${security};S:${escapeWifi(ssid)};P:${security === "nopass" ? "" : escapeWifi(password)};H:${hidden ? "true" : "false"};;`;
+
+            qrContainer.innerHTML = "";
+
+            qrCode = new QRCode(qrContainer, {
+                text: wifiData,
+                width: 200,
+                height: 200,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            result.textContent = "Tạo mã QR thành công!";
+            downloadBtn.classList.remove("hidden");
+        }
+
+        function downloadQR() {
+            const qrContainer = document.getElementById("qrcode");
+            const canvas = qrContainer.querySelector("canvas");
+            const img = qrContainer.querySelector("img");
+
+            let imageUrl;
+
+            if (canvas) {
+                imageUrl = canvas.toDataURL("image/png");
+            } else if (img && img.src) {
+                imageUrl = img.src;
+            } else {
+                alert("Vui lòng tạo mã QR trước!");
+                return;
+            }
+
+            const link = document.createElement("a");
+            link.href = imageUrl;
+            link.download = "wifi-qr-code.png";
+            link.click();
+        }
+    </script>
+</body>
+
+</html>
